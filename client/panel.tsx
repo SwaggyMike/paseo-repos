@@ -95,7 +95,8 @@ function Repos({
     queryKey: ["paseo-repos", cacheKey],
     queryFn: () => scanRepos({ workspaceId }),
     retry: false,
-    refetchInterval: draft || active ? false : 20000,
+    refetchInterval: draft || active ? false : 10000,
+    refetchOnWindowFocus: true,
   });
   const update = useMutation({
     mutationFn: saveRepos,
@@ -585,6 +586,8 @@ function FilePreview({
     queryFn: () => getDiff({ workspaceId, ...active }),
     retry: false,
     gcTime: 0,
+    refetchInterval: 5000,
+    refetchOnWindowFocus: true,
   });
   const [width, setWidth] = useState(0);
   const [editMenuOpen, setEditMenuOpen] = useState(false);
