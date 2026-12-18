@@ -98,3 +98,83 @@ export function unifiedLines(lines: string[]) {
         : left.padStart(width) + " " + right.padStart(width) + "  ",
   }));
 }
+
+export type UnifiedLine = ReturnType<typeof unifiedLines>[number];
+
+export type DiffSection<T> =
+  | { kind: "visible"; items: T[] }
+  | { kind: "collapsible"; id: string; items: T[] };
+
+// Collapse runs of unchanged lines outside the context window around edits
+// so users can expand and re-collapse hidden unchanged sections on demand.
+export function groupDiffSections<T>(
+  items: T[],
+  isChanged: (item: T) => boolean,
+  isHeader: (item: T) => boolean,
+  contextLines = 3,
+  minCollapsible = 2,
+): DiffSection<T>[] {
+  const hasAnyChange = items.some(isChanged);
+  if (!hasAnyChange) {
+    return items.length ? [{ kind: "visible", items }] : [];
+  }
+
+  // Drop a single full-file @@ header since collapsible sections replace it.
+  const headerIndexes: number[] = [];
+  for (let i = 0; i < items.length; i++) {
+    if (isHeader(items[i])) headerIndexes.push(i);
+  }
+  const dropSingleHeader =
+    headerIndexes.length === 1 && headerIndexes[0] === 0;
+  const working = dropSingleHeader ? items.slice(1) : items;
+
+  const keep = new Array<boolean>(working.length).fill(false);
+  for (let i = 0; i < working.length; i++) {
+    if (isHeader(working[i])) {
+      keep[i] = true;
+      continue;
+    }
+    if (!isChanged(working[i])) continue;
+    const start = Math.max(0, i - contextLines);
+    const end = Math.min(working.length - 1, i + contextLines);
+    for (let j = start; j <= end; j++) {
+      keep[j] = true;
+    }
+  }
+
+  // Don't collapse tiny 1-line gaps that would take just as much vertical space.
+  let idx = 0;
+  while (idx < working.length) {
+    if (keep[idx]) {
+      idx++;
+      continue;
+    }
+    let end = idx;
+    while (end < working.length && !keep[end]) end++;
+    if (end - idx < minCollapsible) {
+      for (let j = idx; j < end; j++) keep[j] = true;
+    }
+    idx = end;
+  }
+
+  const sections: DiffSection<T>[] = [];
+  let collapsibleIndex = 0;
+  idx = 0;
+  while (idx < working.length) {
+    const visible = keep[idx];
+    let end = idx;
+    while (end < working.length && keep[end] === visible) end++;
+    const slice = working.slice(idx, end);
+    if (visible) {
+      sections.push({ kind: "visible", items: slice });
+    } else {
+      sections.push({
+        kind: "collapsible",
+        id: "gap-" + collapsibleIndex++,
+        items: slice,
+      });
+    }
+    idx = end;
+  }
+  return sections;
+}

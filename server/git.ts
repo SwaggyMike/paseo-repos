@@ -166,11 +166,15 @@ export async function diff(root: string, name: string, path: string) {
     "--no-renames",
     "--ignore-submodules=all",
   ];
+  async function runDiff(baseFlags: string[]) {
+    try {
+      return await git(cwd, [...baseFlags, "-U99999", "--", path]);
+    } catch {
+      return await git(cwd, [...baseFlags, "--", path]);
+    }
+  }
   const staged =
-    file.status[0] === " "
-      ? ""
-      : await git(cwd, [...flags, "--cached", "--", path]);
-  const working =
-    file.status[1] === " " ? "" : await git(cwd, [...flags, "--", path]);
+    file.status[0] === " " ? "" : await runDiff([...flags, "--cached"]);
+  const working = file.status[1] === " " ? "" : await runDiff(flags);
   return { staged, working };
 }

@@ -1,12 +1,16 @@
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { Platform, Text, View } from "react-native";
-import type { Cell, Row } from "./split";
+import { Platform, Pressable, Text, View } from "react-native";
+import type { Cell, DiffSection, Row } from "./split";
 
 export function Comparison({
-  rows,
+  sections,
+  expandedIds,
+  onToggleSection,
   theme,
 }: {
-  rows: Row[];
+  sections: DiffSection<Row>[];
+  expandedIds: string[];
+  onToggleSection: (id: string) => void;
   theme: PluginWorkspacePanelProps["theme"];
 }) {
   const colors = theme.colors;
@@ -58,28 +62,74 @@ export function Comparison({
       </View>
     );
   }
+  function renderRow(row: Row, key: string) {
+    if ("header" in row) {
+      return (
+        <Text
+          key={key}
+          selectable
+          style={{ ...code, color: colors.accent, padding: 5 }}
+        >
+          {row.header}
+        </Text>
+      );
+    }
+    return (
+      <View key={key} style={{ flexDirection: "row" }}>
+        {column(row.before, "before")}
+        {column(row.after, "after")}
+      </View>
+    );
+  }
+  function toggleBar(id: string, count: number, expanded: boolean) {
+    const verb = expanded ? "▾  Hide" : "▸  Show";
+    const noun = count === 1 ? "unchanged line" : "unchanged lines";
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded }}
+        onPress={() => onToggleSection(id)}
+        style={{
+          backgroundColor: colors.surface2,
+          paddingVertical: 5,
+          paddingHorizontal: 10,
+          borderTopWidth: 1,
+          borderBottomWidth: 1,
+          borderColor: colors.surface1,
+        }}
+      >
+        <Text style={{ fontSize: 12, color: colors.foregroundMuted }}>
+          {verb} {count} {noun}
+        </Text>
+      </Pressable>
+    );
+  }
   return (
     <View style={{ backgroundColor: colors.surface1 }}>
       <View style={{ flexDirection: "row" }}>
         <Text style={label}>Before</Text>
         <Text style={label}>After</Text>
       </View>
-      {rows.map((row, index) =>
-        "header" in row ? (
-          <Text
-            key={index}
-            selectable
-            style={{ ...code, color: colors.accent, padding: 5 }}
-          >
-            {row.header}
-          </Text>
-        ) : (
-          <View key={index} style={{ flexDirection: "row" }}>
-            {column(row.before, "before")}
-            {column(row.after, "after")}
+      {sections.map((section, sectionIndex) => {
+        if (section.kind === "visible") {
+          return section.items.map((row, rowIndex) =>
+            renderRow(row, `v-${sectionIndex}-${rowIndex}`),
+          );
+        }
+        const isExpanded = expandedIds.includes(section.id);
+        return (
+          <View key={section.id}>
+            {toggleBar(section.id, section.items.length, isExpanded)}
+            {isExpanded &&
+              section.items.map((row, rowIndex) =>
+                renderRow(row, `${section.id}-${rowIndex}`),
+              )}
+            {isExpanded &&
+              section.items.length > 30 &&
+              toggleBar(section.id, section.items.length, true)}
           </View>
-        ),
-      )}
+        );
+      })}
     </View>
   );
 }

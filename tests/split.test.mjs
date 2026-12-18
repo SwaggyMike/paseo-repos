@@ -91,3 +91,33 @@ test("Bash patch with long lines keeps numbering across 250-row page breaks", ()
   assert.equal(splitDiff(lines).at(-1).after.number, 2001);
   assert.equal(unifiedLines(lines)[250].gutter.trim(), "250");
 });
+
+import { groupDiffSections } from "../client/split.ts";
+test("groups unchanged runs outside 3-line context into collapsible sections", () => {
+  const lines = ["@@ -1,25 +1,25 @@"];
+  for (let i = 1; i <= 25; i++) {
+    if (i === 10) {
+      lines.push("-old 10", "+new 10");
+    } else if (i === 20) {
+      lines.push("-old 20", "+new 20");
+    } else {
+      lines.push(" line " + i);
+    }
+  }
+  const rows = splitDiff(lines);
+  const sections = groupDiffSections(
+    rows,
+    (row) => !("header" in row) && Boolean(row.before?.changed || row.after?.changed),
+    (row) => "header" in row,
+  );
+  assert.deepEqual(
+    sections.map((s) => [s.kind, s.items.length]),
+    [
+      ["collapsible", 6], // lines 1..6 (lines 7..9 are 3-line context before line 10)
+      ["visible", 7], // lines 7..13
+      ["collapsible", 3], // lines 14..16 (lines 17..19 are 3-line context before line 20)
+      ["visible", 7], // lines 17..23
+      ["collapsible", 2], // lines 24..25
+    ],
+  );
+});
