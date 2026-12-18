@@ -27,6 +27,7 @@ export const scan = defineRpc({
   input: z.object({ workspaceId }),
   output: z.object({
     root: z.string(),
+    hostname: z.string(),
     available: z.array(z.string()),
     selection: preferences.nullable(),
     repos: z.array(repo),

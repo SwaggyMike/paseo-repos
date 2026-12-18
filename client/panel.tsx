@@ -269,21 +269,37 @@ function Repos({
             );
           })}
           <Text style={muted}>
-            VS Code Remote SSH host (use the name from VS Code, blank for local
-            files)
+            VS Code Remote - SSH hostname (requires the Remote - SSH extension
+            in VS Code; leave blank for local files)
           </Text>
-          <TextInput
-            autoCapitalize="none"
-            autoCorrect={false}
-            style={{
-              ...normal,
-              padding: 10,
-              backgroundColor: colors.surface2,
-              borderRadius: 6,
-            }}
-            value={editing.ssh}
-            onChangeText={(ssh) => setDraft({ ...editing, ssh })}
-          />
+          <View style={row}>
+            <TextInput
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder={
+                data.hostname
+                  ? `e.g. ${data.hostname} (matches "SSH: ..." in VS Code)`
+                  : 'Matches "SSH: ..." in VS Code'
+              }
+              placeholderTextColor={colors.foregroundMuted}
+              style={{
+                ...normal,
+                flex: 1,
+                minWidth: 180,
+                padding: 10,
+                backgroundColor: colors.surface2,
+                borderRadius: 6,
+              }}
+              value={editing.ssh}
+              onChangeText={(ssh) => setDraft({ ...editing, ssh })}
+            />
+            {!editing.ssh &&
+              data.hostname &&
+              preferences.shape.ssh.safeParse(data.hostname).success &&
+              button("Use " + data.hostname, () =>
+                setDraft({ ...editing, ssh: data.hostname }),
+              )}
+          </View>
           <View style={row}>
             {preferences.safeParse(editing).success ? (
               button(

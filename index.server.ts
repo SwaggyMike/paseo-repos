@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { scan, save, preview, preferences } from "./shared/repos";
 import { discover, diff, status } from "./server/git";
@@ -19,7 +20,7 @@ export default function contribute(server: PluginServerContext) {
         )),
       );
     }
-    return { root, available, selection, repos };
+    return { root, hostname: hostname(), available, selection, repos };
   });
   server.handle(save, async ({ workspaceId, selection }, { paseo }) => {
     const ref = paseo.workspaces.ref(workspaceId);
