@@ -85,6 +85,7 @@ function Repos({
   const saveRepos = useRpc(save);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [expanded, setExpanded] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   function toggle(items: string[], key: string) {
     return items.includes(key)
       ? items.filter((item) => item !== key)
@@ -442,16 +443,20 @@ function Repos({
                             items.map((file) => {
                               const id = JSON.stringify([repo.name, file.path]);
                               const shown = expanded.includes(id);
+                              const isSelected = inSidebar && selectedId === id;
                               return (
                                 <View key={id} style={{ gap: 6 }}>
                                   <Pressable
                                     accessibilityRole="button"
                                     accessibilityLabel={file.path}
                                     accessibilityState={
-                                      inSidebar ? {} : { expanded: shown }
+                                      inSidebar
+                                        ? { selected: isSelected }
+                                        : { expanded: shown }
                                     }
                                     onPress={() => {
                                       if (inSidebar) {
+                                        setSelectedId(id);
                                         workspaceLayout.open(
                                           {
                                             panelId: "review",
@@ -471,6 +476,16 @@ function Repos({
                                       alignItems: "center",
                                       gap: 6,
                                       paddingVertical: 5,
+                                      paddingHorizontal: 6,
+                                      marginHorizontal: -6,
+                                      borderRadius: 6,
+                                      backgroundColor: isSelected
+                                        ? colors.surface2
+                                        : undefined,
+                                      borderLeftWidth: isSelected ? 3 : 0,
+                                      borderLeftColor: isSelected
+                                        ? colors.accent
+                                        : undefined,
                                     }}
                                   >
                                     {!inSidebar && (
