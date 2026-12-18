@@ -136,16 +136,13 @@ export async function diff(root: string, name: string, path: string) {
     const target = join(cwd, path);
     const info = await lstat(target);
     if (!info.isFile() || info.size > 128 * 1024)
-      return {
-        working: "Large or non-regular file. Preview skipped.",
-        staged: "",
-      };
+      return { diff: "Large or non-regular file. Preview skipped." };
     const handle = await open(target, "r");
     try {
       const buffer = Buffer.alloc(128 * 1024 + 1);
       const { bytesRead } = await handle.read(buffer);
       const data = buffer.subarray(0, bytesRead);
-      const working = data.includes(0)
+      const added = data.includes(0)
         ? "Binary file"
         : data
             .toString()
@@ -153,11 +150,12 @@ export async function diff(root: string, name: string, path: string) {
             .split("\n")
             .map((line) => "+" + line)
             .join("\n");
-      return { working, staged: "" };
+      return { diff: added };
     } finally {
       await handle.close();
     }
   }
+  // One diff against the last commit, so staged and unstaged edits show together.
   const flags = [
     "diff",
     "--no-color",
@@ -165,16 +163,26 @@ export async function diff(root: string, name: string, path: string) {
     "--no-textconv",
     "--no-renames",
     "--ignore-submodules=all",
+    await lastCommitOrEmptyTree(cwd),
   ];
-  async function runDiff(baseFlags: string[]) {
-    try {
-      return await git(cwd, [...baseFlags, "-U99999", "--", path]);
-    } catch {
-      return await git(cwd, [...baseFlags, "--", path]);
-    }
+  try {
+    return { diff: await git(cwd, [...flags, "-U99999", "--", path]) };
+  } catch {
+    return { diff: await git(cwd, [...flags, "--", path]) };
   }
-  const staged =
-    file.status[0] === " " ? "" : await runDiff([...flags, "--cached"]);
-  const working = file.status[1] === " " ? "" : await runDiff(flags);
-  return { staged, working };
+}
+
+async function lastCommitOrEmptyTree(cwd: string) {
+  try {
+    await git(cwd, ["rev-parse", "--verify", "--quiet", "HEAD"]);
+    return "HEAD";
+  } catch {
+    const emptyTree = await git(cwd, [
+      "hash-object",
+      "-t",
+      "tree",
+      "/dev/null",
+    ]);
+    return emptyTree.trim();
+  }
 }

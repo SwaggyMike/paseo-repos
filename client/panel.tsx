@@ -664,19 +664,15 @@ function FilePreview({
       ) : changes.data ? (
         <>
           <DiffBlock
-            title="Staged"
-            value={changes.data.staged}
+            title="Changes since last commit"
+            value={changes.data.diff}
             theme={theme}
             split={showSplit}
           />
-          <DiffBlock
-            title="Working tree"
-            value={changes.data.working}
-            theme={theme}
-            split={showSplit}
-          />
-          {!changes.data.staged && !changes.data.working && (
-            <Text style={muted}>No diff. Refresh the repo list.</Text>
+          {!changes.data.diff && (
+            <Text style={muted}>
+              No changes since the last commit. Refresh the repo list.
+            </Text>
           )}
         </>
       ) : (

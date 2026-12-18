@@ -14,7 +14,7 @@ import { discover, status, diff } from "../server/git.ts";
 import { editorUrl } from "../client/editor.ts";
 import { preferences } from "../shared/repos.ts";
 
-test("independent branches, paired diffs and guarded previews", async (t) => {
+test("independent branches, combined diffs and guarded previews", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "repos-test-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const api = join(root, "api");
@@ -60,11 +60,12 @@ test("independent branches, paired diffs and guarded previews", async (t) => {
     removed: 1,
   });
   const d = await diff(root, "api", file);
-  assert.match(d.staged, /\+staged/);
-  assert.match(d.working, /\+working/);
-  assert.doesNotMatch(d.working, /extra/);
-  assert.equal((await diff(root, "api", "new file")).working, "+new");
-  assert.match((await diff(root, "api", "shortcut")).working, /skipped/);
+  assert.match(d.diff, /-before/);
+  assert.match(d.diff, /\+working/);
+  assert.doesNotMatch(d.diff, /staged/);
+  assert.doesNotMatch(d.diff, /extra/);
+  assert.equal((await diff(root, "api", "new file")).diff, "+new");
+  assert.match((await diff(root, "api", "shortcut")).diff, /skipped/);
   await assert.rejects(diff(root, "api", "../ui/a1.txt"));
   await assert.rejects(diff(root, "link", "new file"));
   assert.deepEqual(await status(root, "api"), report);
@@ -87,4 +88,18 @@ test("settings saved before the VS Code option keep it on", () => {
   assert.equal(savedBefore.vscode, true);
   const turnedOff = preferences.parse({ names: [], ssh: "", vscode: false });
   assert.equal(turnedOff.vscode, false);
+});
+
+test("a staged file in a repo without commits shows as one added diff", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "repos-test-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const fresh = join(root, "fresh");
+  mkdirSync(fresh);
+  execFileSync("git", ["init", "-q"], { cwd: fresh });
+  writeFileSync(join(fresh, "note.txt"), "first\n");
+  execFileSync("git", ["add", "."], { cwd: fresh });
+  writeFileSync(join(fresh, "note.txt"), "first\nsecond\n");
+  const d = await diff(root, "fresh", "note.txt");
+  assert.match(d.diff, /\+first/);
+  assert.match(d.diff, /\+second/);
 });

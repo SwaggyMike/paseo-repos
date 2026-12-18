@@ -42,5 +42,5 @@ export const save = defineRpc({
 export const preview = defineRpc({
   name: "repos.preview",
   input: z.object({ workspaceId, name: z.string(), path: z.string() }),
-  output: z.object({ staged: z.string(), working: z.string() }),
+  output: z.object({ diff: z.string() }),
 });
