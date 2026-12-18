@@ -17,5 +17,7 @@ export function editorUrl(
     .join("/")
     .replace(/^\/(\w)%3A\//, "/$1:/");
   const host = ssh ? "vscode-remote/ssh-remote+" + ssh : "file";
-  return "vscode://" + host + encoded;
+  // VS Code's remote URI handler treats paths without :line as folders.
+  const suffix = ssh ? (file ? ":1" : encoded.endsWith("/") ? "" : "/") : "";
+  return "vscode://" + host + encoded + suffix;
 }

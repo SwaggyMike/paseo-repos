@@ -71,7 +71,11 @@ test("independent branches, paired diffs and guarded previews", async (t) => {
 test("local and remote editor targets", () => {
   assert.equal(
     editorUrl("/work", "ui", "dev", "x #?.ts"),
-    "vscode://vscode-remote/ssh-remote+dev/work/ui/x%20%23%3F.ts",
+    "vscode://vscode-remote/ssh-remote+dev/work/ui/x%20%23%3F.ts:1",
+  );
+  assert.equal(
+    editorUrl("/work", "ui", "dev"),
+    "vscode://vscode-remote/ssh-remote+dev/work/ui/",
   );
   assert.equal(editorUrl("C:\\work", ".", ""), "vscode://file/C:/work");
   assert.equal(editorUrl("/work", "api", ""), "vscode://file/work/api");
