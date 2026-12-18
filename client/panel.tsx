@@ -141,7 +141,12 @@ function Repos({
       </View>
     );
   const selection = data.selection ?? { names: [], ssh: "" };
-  const editing = draft ?? selection;
+  const hostnameIsValidAlias = preferences.shape.ssh.safeParse(
+    data.hostname,
+  ).success;
+  const suggestedSsh = hostnameIsValidAlias ? data.hostname : "";
+  const editing = draft ??
+    data.selection ?? { names: [], ssh: suggestedSsh };
   async function open(name: string, path?: string) {
     try {
       setLinkError(false);
@@ -266,7 +271,8 @@ function Repos({
           </Text>
           <Text style={muted}>
             VS Code Remote - SSH hostname (requires the Remote - SSH extension
-            in VS Code; leave blank for local files)
+            in VS Code). Leave blank only when VS Code runs on the same
+            computer as the Paseo daemon.
           </Text>
           <View style={row}>
             <TextInput
@@ -290,10 +296,9 @@ function Repos({
               onChangeText={(ssh) => setDraft({ ...editing, ssh })}
             />
             {!editing.ssh &&
-              data.hostname &&
-              preferences.shape.ssh.safeParse(data.hostname).success &&
-              button("Use " + data.hostname, () =>
-                setDraft({ ...editing, ssh: data.hostname }),
+              suggestedSsh &&
+              button("Use " + suggestedSsh, () =>
+                setDraft({ ...editing, ssh: suggestedSsh }),
               )}
           </View>
           <View style={row}>
