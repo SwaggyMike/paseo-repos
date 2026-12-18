@@ -8,6 +8,7 @@ export const preferences = z.object({
     .string()
     .regex(/^([a-zA-Z0-9_][a-zA-Z0-9_.-]*)?$/)
     .max(128),
+  vscode: z.boolean().default(true),
 });
 export type Preferences = z.infer<typeof preferences>;
 const file = z.object({

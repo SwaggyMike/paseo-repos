@@ -140,13 +140,13 @@ function Repos({
         {query.isError && button("Retry", () => void query.refetch())}
       </View>
     );
-  const selection = data.selection ?? { names: [], ssh: "" };
+  const selection = data.selection ?? { names: [], ssh: "", vscode: true };
   const hostnameIsValidAlias = preferences.shape.ssh.safeParse(
     data.hostname,
   ).success;
   const suggestedSsh = hostnameIsValidAlias ? data.hostname : "";
   const editing = draft ??
-    data.selection ?? { names: [], ssh: suggestedSsh };
+    data.selection ?? { names: [], ssh: suggestedSsh, vscode: true };
   async function open(name: string, path?: string) {
     try {
       setLinkError(false);
@@ -195,7 +195,8 @@ function Repos({
     const change = data?.repos
       .find((r) => r.name === file.name)
       ?.files.find((f) => f.path === file.path);
-    const canEdit = change && !change.status.includes("D");
+    const canEdit =
+      selection.vscode && change && !change.status.includes("D");
     return (
       <FilePreview
         key={JSON.stringify(file)}
@@ -270,37 +271,52 @@ function Repos({
             Edit in VS Code
           </Text>
           <Text style={muted}>
-            VS Code Remote - SSH hostname (requires the Remote - SSH extension
-            in VS Code). Leave blank only when VS Code runs on the same
-            computer as the Paseo daemon.
+            Needs VS Code on the computer you use Paseo from. Turn this off if
+            you do not use VS Code.
           </Text>
           <View style={row}>
-            <TextInput
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder={
-                data.hostname
-                  ? `e.g. ${data.hostname} (matches "SSH: ..." in VS Code)`
-                  : 'Matches "SSH: ..." in VS Code'
-              }
-              placeholderTextColor={colors.foregroundMuted}
-              style={{
-                ...normal,
-                flex: 1,
-                minWidth: 180,
-                padding: 10,
-                backgroundColor: colors.surface2,
-                borderRadius: 6,
-              }}
-              value={editing.ssh}
-              onChangeText={(ssh) => setDraft({ ...editing, ssh })}
-            />
-            {!editing.ssh &&
-              suggestedSsh &&
-              button("Use " + suggestedSsh, () =>
-                setDraft({ ...editing, ssh: suggestedSsh }),
-              )}
+            {button(
+              (editing.vscode ? "✓  " : "") + "Show Edit in VS Code",
+              () => setDraft({ ...editing, vscode: !editing.vscode }),
+              editing.vscode,
+            )}
           </View>
+          {editing.vscode && (
+            <Text style={muted}>
+              VS Code Remote - SSH hostname (requires the Remote - SSH
+              extension in VS Code). Leave blank only when VS Code runs on the
+              same computer as the Paseo daemon.
+            </Text>
+          )}
+          {editing.vscode && (
+            <View style={row}>
+              <TextInput
+                autoCapitalize="none"
+                autoCorrect={false}
+                placeholder={
+                  data.hostname
+                    ? `e.g. ${data.hostname} (matches "SSH: ..." in VS Code)`
+                    : 'Matches "SSH: ..." in VS Code'
+                }
+                placeholderTextColor={colors.foregroundMuted}
+                style={{
+                  ...normal,
+                  flex: 1,
+                  minWidth: 180,
+                  padding: 10,
+                  backgroundColor: colors.surface2,
+                  borderRadius: 6,
+                }}
+                value={editing.ssh}
+                onChangeText={(ssh) => setDraft({ ...editing, ssh })}
+              />
+              {!editing.ssh &&
+                suggestedSsh &&
+                button("Use " + suggestedSsh, () =>
+                  setDraft({ ...editing, ssh: suggestedSsh }),
+                )}
+            </View>
+          )}
           <View style={row}>
             {preferences.safeParse(editing).success ? (
               button(
@@ -384,21 +400,23 @@ function Repos({
                     </Text>
                   </Pressable>
                   {totals(repo.files)}
-                  <Pressable
-                    accessibilityLabel={"Options for " + label}
-                    accessibilityRole="button"
-                    accessibilityState={{
-                      expanded: folderActions === repo.name,
-                    }}
-                    onPress={() =>
-                      setFolderActions(
-                        folderActions === repo.name ? null : repo.name,
-                      )
-                    }
-                    style={{ padding: 5 }}
-                  >
-                    <Text style={normal}>•••</Text>
-                  </Pressable>
+                  {selection.vscode && (
+                    <Pressable
+                      accessibilityLabel={"Options for " + label}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        expanded: folderActions === repo.name,
+                      }}
+                      onPress={() =>
+                        setFolderActions(
+                          folderActions === repo.name ? null : repo.name,
+                        )
+                      }
+                      style={{ padding: 5 }}
+                    >
+                      <Text style={normal}>•••</Text>
+                    </Pressable>
+                  )}
                 </View>
                 <View
                   style={{ flexDirection: "row", alignItems: "center", gap: 5 }}

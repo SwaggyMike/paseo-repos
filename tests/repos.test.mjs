@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { discover, status, diff } from "../server/git.ts";
 import { editorUrl } from "../client/editor.ts";
+import { preferences } from "../shared/repos.ts";
 
 test("independent branches, paired diffs and guarded previews", async (t) => {
   const root = mkdtempSync(join(tmpdir(), "repos-test-"));
@@ -79,4 +80,11 @@ test("local and remote editor targets", () => {
   );
   assert.equal(editorUrl("C:\\work", ".", ""), "vscode://file/C:/work");
   assert.equal(editorUrl("/work", "api", ""), "vscode://file/work/api");
+});
+
+test("settings saved before the VS Code option keep it on", () => {
+  const savedBefore = preferences.parse({ names: ["ui"], ssh: "dev" });
+  assert.equal(savedBefore.vscode, true);
+  const turnedOff = preferences.parse({ names: [], ssh: "", vscode: false });
+  assert.equal(turnedOff.vscode, false);
 });
