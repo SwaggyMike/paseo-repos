@@ -655,7 +655,6 @@ function FilePreview({
         {wide && action("Unified", () => onSplit(false), !split)}
         {wide && action("Side by side", () => onSplit(true), split)}
         {onEdit && action("Edit in VS Code", onEdit)}
-        {action("Refresh", () => void changes.refetch())}
       </View>
       {changes.isError ? (
         <Text style={muted}>
