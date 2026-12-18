@@ -160,13 +160,20 @@ export function DiffBlock({ title, value, theme, split }: Props) {
         accessibilityState={{ expanded }}
         onPress={() => toggleSection(id)}
         style={{
-          backgroundColor: colors.surface2,
+          backgroundColor: expanded ? colors.surface1 : colors.surface2,
           paddingVertical: 5,
           paddingHorizontal: 10,
           borderRadius: 4,
+          borderLeftWidth: 3,
+          borderLeftColor: expanded ? colors.surface2 : colors.accent,
         }}
       >
-        <Text style={{ fontSize: 12, color: colors.foregroundMuted }}>
+        <Text
+          style={{
+            fontSize: 12,
+            color: expanded ? colors.foregroundMuted : colors.foreground,
+          }}
+        >
           {verb} {count} {noun}
         </Text>
       </Pressable>

@@ -90,15 +90,22 @@ export function Comparison({
         accessibilityState={{ expanded }}
         onPress={() => onToggleSection(id)}
         style={{
-          backgroundColor: colors.surface2,
+          backgroundColor: expanded ? colors.surface1 : colors.surface2,
           paddingVertical: 5,
           paddingHorizontal: 10,
           borderTopWidth: 1,
           borderBottomWidth: 1,
-          borderColor: colors.surface1,
+          borderColor: expanded ? colors.surface2 : colors.surface1,
+          borderLeftWidth: 3,
+          borderLeftColor: expanded ? colors.surface2 : colors.accent,
         }}
       >
-        <Text style={{ fontSize: 12, color: colors.foregroundMuted }}>
+        <Text
+          style={{
+            fontSize: 12,
+            color: expanded ? colors.foregroundMuted : colors.foreground,
+          }}
+        >
           {verb} {count} {noun}
         </Text>
       </Pressable>
