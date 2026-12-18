@@ -6,7 +6,7 @@ import {
   type PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Text,
   View,
@@ -78,6 +78,7 @@ function Repos({
   const active = target;
   const [width, setWidth] = useState(0);
   const narrow = width > 0 && width < 470;
+  const padding = narrow || layout.compact ? 8 : 14;
   const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [folderActions, setFolderActions] = useState<string | null>(null);
   const [linkError, setLinkError] = useState(false);
@@ -191,7 +192,7 @@ function Repos({
       </Text>
     );
   }
-  function renderPreview(file: Target) {
+  function renderPreview(file: Target, pinnedHeader?: ReactNode) {
     const change = data?.repos
       .find((r) => r.name === file.name)
       ?.files.find((f) => f.path === file.path);
@@ -207,20 +208,14 @@ function Repos({
         split={view.split}
         onSplit={(split) => setView({ split })}
         onEdit={canEdit ? () => void open(file.name, file.path) : undefined}
+        pinnedHeader={pinnedHeader}
+        padding={padding}
       />
     );
   }
   const count = data.repos.reduce((sum, r) => sum + r.files.length, 0);
-  return (
-    <ScrollView
-      key={active ? JSON.stringify(active) : "repos"}
-      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-      style={{ flex: 1, backgroundColor: colors.surface0 }}
-      contentContainerStyle={{
-        padding: narrow || layout.compact ? 8 : 14,
-        gap: 10,
-      }}
-    >
+  const notices = (
+    <>
       {query.isError && (
         <Text style={muted}>Refresh failed. Showing previous results.</Text>
       )}
@@ -229,14 +224,34 @@ function Repos({
           Could not launch VS Code. Check the client URL handler.
         </Text>
       )}
-      {active ? (
-        <>
-          <Text selectable style={normal}>
-            {active.name + " / " + active.path}
-          </Text>
-          {renderPreview(active)}
-        </>
-      ) : draft || !data.selection ? (
+    </>
+  );
+  if (active) {
+    const fileHeading = (
+      <>
+        {notices}
+        <Text selectable style={normal}>
+          {active.name + " / " + active.path}
+        </Text>
+      </>
+    );
+    return (
+      <View
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ flex: 1, backgroundColor: colors.surface0 }}
+      >
+        {renderPreview(active, fileHeading)}
+      </View>
+    );
+  }
+  return (
+    <ScrollView
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ flex: 1, backgroundColor: colors.surface0 }}
+      contentContainerStyle={{ padding, gap: 10 }}
+    >
+      {notices}
+      {draft || !data.selection ? (
         <>
           <Text style={{ ...normal, fontWeight: "600" }}>
             Repositories
@@ -584,6 +599,8 @@ function FilePreview({
   split,
   onSplit,
   onEdit,
+  pinnedHeader,
+  padding,
 }: {
   active: { name: string; path: string };
   workspaceId: string;
@@ -592,6 +609,8 @@ function FilePreview({
   split: boolean;
   onSplit: (value: boolean) => void;
   onEdit?: () => void;
+  pinnedHeader?: ReactNode;
+  padding: number;
 }) {
   const colors = theme.colors;
   const muted = { color: colors.foregroundMuted, fontSize: 13 };
@@ -632,6 +651,71 @@ function FilePreview({
       </Pressable>
     );
   }
+  const toolbar = (
+    <View
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 6,
+        flexWrap: "wrap",
+        zIndex: 20,
+      }}
+    >
+      {wide && action("Unified", () => onSplit(false), !split)}
+      {wide && action("Side by side", () => onSplit(true), split)}
+      {onEdit && action("Edit in VS Code", onEdit)}
+    </View>
+  );
+  const body = changes.isError ? (
+    <Text style={muted}>
+      Preview unavailable. Check file size or refresh the repo list.
+    </Text>
+  ) : changes.data ? (
+    <>
+      <DiffBlock
+        title="Changes since last commit"
+        value={changes.data.diff}
+        theme={theme}
+        split={showSplit}
+      />
+      {!changes.data.diff && (
+        <Text style={muted}>
+          No changes since the last commit. Refresh the repo list.
+        </Text>
+      )}
+    </>
+  ) : (
+    <Text style={muted}>Loading diff...</Text>
+  );
+
+  if (pinnedHeader) {
+    return (
+      <View
+        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        style={{ flex: 1, minWidth: 0 }}
+      >
+        <View
+          style={{
+            gap: 8,
+            padding,
+            paddingBottom: 10,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.surface2,
+          }}
+        >
+          {pinnedHeader}
+          {toolbar}
+        </View>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding, gap: 8 }}
+        >
+          {body}
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View
       onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
@@ -643,40 +727,8 @@ function FilePreview({
         borderRadius: 6,
       }}
     >
-      <View
-        style={{
-          flexDirection: "row",
-          alignItems: "center",
-          gap: 6,
-          flexWrap: "wrap",
-          zIndex: 20,
-        }}
-      >
-        {wide && action("Unified", () => onSplit(false), !split)}
-        {wide && action("Side by side", () => onSplit(true), split)}
-        {onEdit && action("Edit in VS Code", onEdit)}
-      </View>
-      {changes.isError ? (
-        <Text style={muted}>
-          Preview unavailable. Check file size or refresh the repo list.
-        </Text>
-      ) : changes.data ? (
-        <>
-          <DiffBlock
-            title="Changes since last commit"
-            value={changes.data.diff}
-            theme={theme}
-            split={showSplit}
-          />
-          {!changes.data.diff && (
-            <Text style={muted}>
-              No changes since the last commit. Refresh the repo list.
-            </Text>
-          )}
-        </>
-      ) : (
-        <Text style={muted}>Loading diff...</Text>
-      )}
+      {toolbar}
+      {body}
     </View>
   );
 }
