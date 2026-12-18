@@ -233,7 +233,7 @@ function Repos({
       ) : draft || !data.selection ? (
         <>
           <Text style={{ ...normal, fontWeight: "600" }}>
-            Select trusted repositories
+            Repositories
           </Text>
           <Text style={muted}>
             Only selected repos run Git. Selection is shared by this workspace.
@@ -261,6 +261,9 @@ function Repos({
               </View>
             );
           })}
+          <Text style={{ ...normal, fontWeight: "600", marginTop: 8 }}>
+            Edit in VS Code
+          </Text>
           <Text style={muted}>
             VS Code Remote - SSH hostname (requires the Remote - SSH extension
             in VS Code; leave blank for local files)
@@ -326,7 +329,7 @@ function Repos({
             </Text>
             {totals(data.repos.flatMap((repo) => repo.files))}
             {narrow && <View style={{ width: "100%", height: 0 }} />}
-            {button("Select", () => setDraft(selection))}
+            {button("Settings", () => setDraft(selection))}
             {button(
               query.isFetching ? "Updating..." : "Refresh",
               () => void query.refetch(),
