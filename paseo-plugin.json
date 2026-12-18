@@ -1,0 +1,5 @@
+{
+  "id": "paseo-repos",
+  "name": "Repos",
+  "requirements": { "paseo": ">=0.21.5" }
+}
