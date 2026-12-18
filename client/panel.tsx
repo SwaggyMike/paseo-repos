@@ -150,13 +150,6 @@ function Repos({
       setLinkError(true);
     }
   }
-  function edit(file: { name: string; path: string }) {
-    const path = file.name === "." ? file.path : file.name + "/" + file.path;
-    workspaceLayout.open(
-      { panelId: "paseo/file", params: { path } },
-      { placement: { type: "beside" } },
-    );
-  }
   function totals(files: Repo["files"]) {
     let added = 0,
       removed = 0,
@@ -207,8 +200,7 @@ function Repos({
         theme={theme}
         split={view.split}
         onSplit={(split) => setView({ split })}
-        onEdit={canEdit ? () => edit(file) : undefined}
-        onCode={canEdit ? () => void open(file.name, file.path) : undefined}
+        onEdit={canEdit ? () => void open(file.name, file.path) : undefined}
       />
     );
   }
@@ -566,7 +558,6 @@ function FilePreview({
   split,
   onSplit,
   onEdit,
-  onCode,
 }: {
   active: { name: string; path: string };
   workspaceId: string;
@@ -575,7 +566,6 @@ function FilePreview({
   split: boolean;
   onSplit: (value: boolean) => void;
   onEdit?: () => void;
-  onCode?: () => void;
 }) {
   const colors = theme.colors;
   const muted = { color: colors.foregroundMuted, fontSize: 13 };
@@ -590,7 +580,6 @@ function FilePreview({
     refetchOnWindowFocus: true,
   });
   const [width, setWidth] = useState(0);
-  const [editMenuOpen, setEditMenuOpen] = useState(false);
   const wide = width >= 760;
   const showSplit = wide && split;
   function action(label: string, fn: () => void, selected = false) {
@@ -639,115 +628,8 @@ function FilePreview({
       >
         {wide && action("Unified", () => onSplit(false), !split)}
         {wide && action("Side by side", () => onSplit(true), split)}
-        {onEdit && (
-          <View style={{ position: "relative", zIndex: 20 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "stretch",
-                borderRadius: 5,
-                overflow: "hidden",
-                backgroundColor: colors.surface2,
-              }}
-            >
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => {
-                  setEditMenuOpen(false);
-                  onEdit();
-                }}
-                style={{
-                  paddingHorizontal: 9,
-                  paddingVertical: 6,
-                }}
-              >
-                <Text
-                  numberOfLines={1}
-                  style={{ fontSize: 13, color: colors.foreground }}
-                >
-                  Edit
-                </Text>
-              </Pressable>
-              {onCode && (
-                <>
-                  <View
-                    style={{
-                      width: 1,
-                      backgroundColor: colors.surface0,
-                    }}
-                  />
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="More edit options"
-                    accessibilityState={{ expanded: editMenuOpen }}
-                    onPress={() => setEditMenuOpen((open) => !open)}
-                    style={{
-                      paddingHorizontal: 7,
-                      paddingVertical: 6,
-                      justifyContent: "center",
-                      backgroundColor: editMenuOpen
-                        ? colors.accent
-                        : colors.surface2,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 11,
-                        color: editMenuOpen
-                          ? colors.accentForeground
-                          : colors.foreground,
-                      }}
-                    >
-                      ▾
-                    </Text>
-                  </Pressable>
-                </>
-              )}
-            </View>
-            {editMenuOpen && onCode && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: "100%",
-                  left: 0,
-                  marginTop: 4,
-                  minWidth: 148,
-                  padding: 4,
-                  borderRadius: 6,
-                  backgroundColor: colors.surface1,
-                  borderWidth: 1,
-                  borderColor: colors.surface2,
-                  zIndex: 30,
-                }}
-              >
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    setEditMenuOpen(false);
-                    onCode();
-                  }}
-                  style={{
-                    paddingHorizontal: 8,
-                    paddingVertical: 6,
-                    borderRadius: 4,
-                    backgroundColor: colors.surface2,
-                  }}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={{ fontSize: 13, color: colors.foreground }}
-                  >
-                    Edit in VS Code
-                  </Text>
-                </Pressable>
-              </View>
-            )}
-          </View>
-        )}
-        {action("Refresh", () => {
-          setEditMenuOpen(false);
-          void changes.refetch();
-        })}
+        {onEdit && action("Edit in VS Code", onEdit)}
+        {action("Refresh", () => void changes.refetch())}
       </View>
       {changes.isError ? (
         <Text style={muted}>
